@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRPO Python Coding Arena (Before vs After)</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: #121929;
+    --panel2: #182236;
+    --border: #26334d;
+    --text: #e6edf7;
+    --muted: #8ea0bd;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.14);
+    --red: #f87171;
+    --red-bg: rgba(248, 113, 113, 0.14);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.12);
+    --code-bg: #070b14;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 1rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  .pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+  .pill.muted { background: var(--panel2); color: var(--muted); }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); padding: 5px 10px;
+    font-size: 0.78rem; font-weight: 600; border-radius: 6px; cursor: pointer;
+  }
+  .seg button.active { background: var(--panel2); color: var(--text); }
+
+  .ctrl { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); }
+  .ctrl select, .ctrl input[type="range"] { accent-color: var(--accent); }
+  select, button.btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 9px; font-size: 0.78rem; cursor: pointer;
+  }
+  button.btn:hover:not(:disabled) { border-color: var(--accent); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn.primary { background: var(--accent); color: #071320; border-color: var(--accent); font-weight: 700; }
+  button.btn.amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); font-weight: 600; }
+
+  .subbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 18px; background: #0e1422; border-bottom: 1px solid var(--border);
+    font-size: 0.78rem;
+  }
+  .subbar .label { color: var(--muted); font-weight: 600; margin-right: 2px; }
+  .chip {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; font-size: 0.74rem; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .divider { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+
+  #sysPromptWrap {
+    display: none; padding: 8px 18px; background: #0e1422; border-bottom: 1px solid var(--border);
+  }
+  #sysPromptWrap.open { display: block; }
+  #sysPromptInput {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px 10px; font-size: 0.8rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical; min-height: 48px;
+  }
+
+  #arena {
+    flex: 1; display: grid; gap: 12px; padding: 12px 18px; overflow: hidden;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #arena.cols-1 { grid-template-columns: minmax(0, 900px); justify-content: center; }
+  #arena.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #arena.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .pane {
+    display: flex; flex-direction: column; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 11px; overflow: hidden; min-height: 0;
+  }
+  .pane-head {
+    padding: 10px 12px; background: var(--panel2); border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .pane-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pane-head select { flex: 1; font-weight: 600; font-size: 0.82rem; background: var(--bg); }
+  .pane-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .messages {
+    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg {
+    padding: 10px 12px; border-radius: 9px; font-size: 0.85rem; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .msg.user { background: #1d2b45; border: 1px solid #2b4066; align-self: flex-end; max-width: 94%; }
+  .msg.assistant { background: var(--panel2); border: 1px solid var(--border); align-self: stretch; }
+  .msg.error { background: var(--red-bg); border: 1px solid rgba(248, 113, 113, 0.35); color: var(--red); align-self: stretch; }
+  .msg.pending { color: var(--muted); font-style: italic; }
+
+  .code-card {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .code-card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 10px; background: #0d1526; border-bottom: 1px solid var(--border);
+    font-size: 0.71rem; color: var(--muted);
+  }
+  .code-card pre {
+    margin: 0; padding: 10px; overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.79rem; line-height: 1.45; color: #dbeafe; white-space: pre;
+  }
+
+  .grade-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .grade-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 0.73rem; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .grade-pill.pass { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+  .grade-pill.fail { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
+  .grade-pill.warn { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+
+  .group-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .group-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+  .dot {
+    font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+  }
+  .dot.pass { background: var(--green-bg); color: var(--green); }
+  .dot.fail { background: var(--red-bg); color: var(--red); }
+
+  details.ref-box {
+    margin-top: 6px; background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 9px; font-size: 0.76rem;
+  }
+  details.ref-box summary { cursor: pointer; color: var(--muted); font-weight: 600; user-select: none; }
+  details.ref-box pre {
+    margin: 6px 0 0; overflow-x: auto; color: #a7f3d0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; white-space: pre;
+  }
+
+  .stats-row {
+    margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 0.71rem; color: var(--muted);
+  }
+  .raw-toggle {
+    background: transparent; border: 0; color: var(--muted); font-size: 0.71rem;
+    cursor: pointer; text-decoration: underline; padding: 0;
+  }
+  .raw-toggle:hover { color: var(--accent); }
+  .raw-pre {
+    margin: 6px 0 0; padding: 8px; border-radius: 6px; background: #070b13;
+    color: #9fb3d1; font-size: 0.74rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-wrap; display: none;
+  }
+  .raw-pre.open { display: block; }
+
+  footer {
+    padding: 10px 18px 14px; background: var(--panel); border-top: 1px solid var(--border);
+  }
+  .composer { display: flex; gap: 10px; align-items: flex-end; max-width: 1400px; margin: 0 auto; }
+  #promptInput {
+    flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; font-family: inherit;
+    resize: none; min-height: 44px; max-height: 160px; line-height: 1.4;
+  }
+  #promptInput:focus { outline: none; border-color: var(--accent); }
+  #taskBanner {
+    max-width: 1400px; margin: 0 auto 6px; font-size: 0.75rem; color: var(--amber);
+    display: none; align-items: center; gap: 8px;
+  }
+  #taskBanner.active { display: flex; }
+
+  @media (max-width: 980px) {
+    #arena.cols-3, #arena.cols-2 { grid-template-columns: 1fr; overflow-y: auto; }
+    body { overflow: auto; }
+    .pane { min-height: 360px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>GRPO Coding Arena</h1>
+      <span class="pill" id="devicePill">loading...</span>
+      <span class="pill muted" id="ckptCountPill"></span>
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="modeSeg">
+        <button data-cols="1">1-Up</button>
+        <button data-cols="2" class="active">2-Up (Before / After)</button>
+        <button data-cols="3">3-Up</button>
+      </div>
+      <div class="ctrl">
+        <label for="sysPreset">System:</label>
+        <select id="sysPreset">
+          <option value="coding">Python Coder (def solve)</option>
+          <option value="casual">Casual Chat</option>
+          <option value="none">No System Prompt</option>
+          <option value="custom">Custom...</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label for="tempSlider">Temp <span id="tempVal">0.0</span></label>
+        <input id="tempSlider" type="range" min="0" max="1.2" step="0.1" value="0.0" style="width:74px;">
+      </div>
+      <div class="ctrl">
+        <label for="maxTokSlider">Max <span id="maxTokVal">256</span></label>
+        <input id="maxTokSlider" type="range" min="64" max="512" step="32" value="256" style="width:74px;">
+      </div>
+      <button class="btn" id="clearBtn">Clear</button>
+      <button class="btn" id="refreshBtn">Refresh</button>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <span class="label">Quick task:</span>
+    <button class="chip" data-task="filter_positives">T1: filter_positives</button>
+    <button class="chip" data-task="deduplicate_order">T2: deduplicate_order</button>
+    <button class="chip" data-task="merge_intervals">T3: merge_intervals</button>
+    <button class="chip" data-task="ho_next_greater">Held-Out: next_greater</button>
+    <button class="chip" data-preset="Explain what Python list comprehensions are in 3 short sentences." data-sys="casual">Casual Chat</button>
+    <div class="divider"></div>
+    <span class="label">Verifiable Task:</span>
+    <select id="taskSelect"></select>
+    <button class="btn" id="loadTaskBtn">Load Task</button>
+    <button class="btn amber" id="evalGroupBtn" title="Sample G=4 rollouts at T=0.8 and score with the sandboxed verifier">Sample G=4 Pass Rate</button>
+  </div>
+
+  <div id="sysPromptWrap">
+    <textarea id="sysPromptInput" placeholder="Custom system prompt..."></textarea>
+  </div>
+
+  <main id="arena" class="cols-2"></main>
+
+  <footer>
+    <div id="taskBanner">
+      <span id="taskBannerText"></span>
+      <button class="raw-toggle" id="clearTaskBtn">detach verifier</button>
+    </div>
+    <div class="composer">
+      <textarea id="promptInput" rows="2" placeholder="Ask a Python coding question or load a verifiable task above... (Enter to send, Shift+Enter for newline)"></textarea>
+      <button class="btn primary" id="sendBtn" style="height:44px; padding:0 18px;">Send</button>
+    </div>
+  </footer>
+
+<script>
+const state = {
+  cols: 2,
+  checkpoints: [],
+  tasks: [],
+  systemPresets: { coding: "", casual: "" },
+  sysMode: "coding",
+  selected: ["base", "", ""],
+  histories: [[], [], []],
+  activeTask: null,
+  busy: false,
+};
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function safeJson(resp) {
+  const text = await resp.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: text.slice(0, 300) || `HTTP ${resp.status} ${resp.statusText}` };
+  }
+}
+
+function getSystemPrompt() {
+  if (state.sysMode === "coding") return state.systemPresets.coding;
+  if (state.sysMode === "casual") return state.systemPresets.casual;
+  if (state.sysMode === "none") return "";
+  return document.getElementById("sysPromptInput").value.trim();
+}
+
+function pickDefaultSelections(ckpts) {
+  const after = ckpts.filter(c => c.id !== "base");
+  const firstAfter = after.length ? after[after.length - 1].id : "base";
+  const secondAfter = after.length > 1 ? after[0].id : firstAfter;
+  return ["base", firstAfter, secondAfter];
+}
+
+function buildCheckpointOptions(selectedId) {
+  const groups = {};
+  for (const c of state.checkpoints) {
+    if (!groups[c.group]) groups[c.group] = [];
+    groups[c.group].push(c);
+  }
+  let html = "";
+  for (const [grp, list] of Object.entries(groups)) {
+    html += `<optgroup label="${esc(grp)}">`;
+    for (const c of list) {
+      const sel = c.id === selectedId ? "selected" : "";
+      html += `<option value="${esc(c.id)}" ${sel}>${esc(c.label)}</option>`;
+    }
+    html += `</optgroup>`;
+  }
+  return html;
+}
+
+function ckptSummary(id) {
+  const c = state.checkpoints.find(x => x.id === id);
+  return c ? c.summary : "";
+}
+
+function copyCode(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard?.writeText(el.textContent || "");
+}
+
+function renderGroupResult(d) {
+  const pct = (d.pass_rate * 100).toFixed(0);
+  const pillCls = d.pass_rate >= 0.75 ? "pass" : (d.pass_rate > 0 ? "warn" : "fail");
+  const dots = d.samples
+    .map(s => `<span class="dot ${s.passed ? "pass" : "fail"}">#${s.index + 1} ${s.passed ? "PASS" : "FAIL"}</span>`)
+    .join("");
+  const samplesHtml = d.samples.map(s => {
+    const body = s.code || s.raw || "(empty)";
+    return `
+      <details class="ref-box">
+        <summary>Sample #${s.index + 1} — ${s.passed ? "PASS (1.0)" : "FAIL (0.0)"} · ${s.tokens} tok</summary>
+        <pre>${esc(body)}</pre>
+      </details>
+    `;
+  }).join("");
+
+  return `
+    <div class="msg assistant">
+      <div class="group-summary">
+        <div>
+          <span class="grade-pill ${pillCls}">pass@${d.total}: ${d.passed}/${d.total} (${pct}%)</span>
+        </div>
+        <div class="group-dots">${dots}</div>
+      </div>
+      ${samplesHtml}
+      <div class="stats-row">
+        <span>Task: ${esc(d.task_id)} · gen ${d.gen_sec}s · verify ${d.verify_ms}ms</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderAssistantMessage(m) {
+  if (m.groupData) return renderGroupResult(m.groupData);
+  const d = m.data;
+  if (!d) return `<div class="msg assistant">${esc(m.content)}</div>`;
+
+  let inner = "";
+  const codeId = "code_" + Math.random().toString(36).slice(2, 9);
+  if (d.code) {
+    inner += `
+      <div class="code-card">
+        <div class="code-card-head">
+          <span>extracted python</span>
+          <button class="raw-toggle" onclick="copyCode('${codeId}')">copy</button>
+        </div>
+        <pre id="${codeId}">${esc(d.code)}</pre>
+      </div>
+    `;
+  } else {
+    inner += `<div>${esc(d.raw || "(empty completion)")}</div>`;
+  }
+
+  if (d.grade) {
+    const cls = d.grade.passed ? "pass" : "fail";
+    const status = d.grade.passed
+      ? `PASS (1.0) · edge + 50 random tests`
+      : (d.grade.has_code_block ? `FAIL (0.0)` : `FAIL (0.0) · no \`\`\`python block`);
+    inner += `
+      <div class="grade-row">
+        <span class="grade-pill ${cls}">${esc(status)}</span>
+        <span style="font-size:0.71rem; color:var(--muted);">verified in ${d.grade.verify_ms}ms (seed ${d.grade.seed})</span>
+      </div>
+      <details class="ref-box">
+        <summary>Reference solution (${esc(d.grade.task_id)})</summary>
+        <pre>${esc(d.grade.ref_code)}</pre>
+      </details>
+    `;
+  }
+
+  const uid = "raw_" + Math.random().toString(36).slice(2, 9);
+  const compNote = d.completed ? "" : " · hit max_tok";
+  inner += `
+    <div class="stats-row">
+      <span>${d.tokens} tok · ${d.elapsed_sec}s · ${d.tok_per_sec} tok/s${compNote}</span>
+      <button class="raw-toggle" onclick="document.getElementById('${uid}').classList.toggle('open')">raw</button>
+    </div>
+    <pre class="raw-pre" id="${uid}">${esc(d.raw)}</pre>
+  `;
+  return `<div class="msg assistant">${inner}</div>`;
+}
+
+function renderArena() {
+  const arena = document.getElementById("arena");
+  arena.className = `cols-${state.cols}`;
+  arena.innerHTML = "";
+  for (let i = 0; i < state.cols; i++) {
+    const cid = state.selected[i] || "base";
+    const pane = document.createElement("section");
+    pane.className = "pane";
+    pane.innerHTML = `
+      <div class="pane-head">
+        <div class="pane-head-row">
+          <select data-pane="${i}">${buildCheckpointOptions(cid)}</select>
+        </div>
+        <div class="pane-meta" id="meta_${i}">${esc(ckptSummary(cid))}</div>
+      </div>
+      <div class="messages" id="msgs_${i}"></div>
+    `;
+    const sel = pane.querySelector("select");
+    sel.addEventListener("change", () => {
+      state.selected[i] = sel.value;
+      document.getElementById(`meta_${i}`).textContent = ckptSummary(sel.value);
+    });
+    const box = pane.querySelector(".messages");
+    for (const m of state.histories[i]) {
+      if (m.role === "user") {
+        box.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(m.content)}</div>`);
+      } else if (m.isError) {
+        box.insertAdjacentHTML("beforeend", `<div class="msg error">${esc(m.content)}</div>`);
+      } else if (m.pending) {
+        box.insertAdjacentHTML("beforeend", `<div class="msg assistant pending">${esc(m.pendingText || "Generating & verifying...")}</div>`);
+      } else {
+        box.insertAdjacentHTML("beforeend", renderAssistantMessage(m));
+      }
+    }
+    box.scrollTop = box.scrollHeight;
+    arena.appendChild(pane);
+  }
+}
+
+function updateTaskBanner() {
+  const b = document.getElementById("taskBanner");
+  if (!state.activeTask) {
+    b.classList.remove("active");
+    return;
+  }
+  b.classList.add("active");
+  const t = state.activeTask;
+  const tag = t.split === "held_out" ? "HELD-OUT UNSEEN" : "TRAIN";
+  document.getElementById("taskBannerText").textContent =
+    `Sandboxed verifier attached: [${tag} · Tier ${t.difficulty_tier}] ${t.task_id} (edge cases + 50 random tests on Send)`;
+}
+
+function populateTaskSelect(tasks) {
+  const taskSel = document.getElementById("taskSelect");
+  const groups = {
+    "Train · Tier 1": [],
+    "Train · Tier 2": [],
+    "Train · Tier 3": [],
+    "Held-Out Unseen": [],
+  };
+  for (const t of tasks) {
+    if (t.split === "held_out") {
+      groups["Held-Out Unseen"].push(t);
+    } else {
+      const k = `Train · Tier ${t.difficulty_tier}`;
+      if (!groups[k]) groups[k] = [];
+      groups[k].push(t);
+    }
+  }
+  let html = "";
+  for (const [label, list] of Object.entries(groups)) {
+    if (!list.length) continue;
+    html += `<optgroup label="${esc(label)}">`;
+    for (const t of list) {
+      const prefix = t.split === "held_out" ? `T${t.difficulty_tier} · ` : "";
+      html += `<option value="${esc(t.task_id)}">${esc(prefix + t.task_id)}</option>`;
+    }
+    html += `</optgroup>`;
+  }
+  taskSel.innerHTML = html;
+}
+
+async function loadMeta() {
+  const res = await fetch("/api/checkpoints");
+  const data = await safeJson(res);
+  if (!res.ok) return;
+  state.checkpoints = data.checkpoints;
+  state.tasks = data.tasks;
+  state.systemPresets = data.system_presets;
+  document.getElementById("devicePill").textContent = `${data.model_id.split("/").pop()} · ${data.device}`;
+  document.getElementById("ckptCountPill").textContent = `${data.checkpoints.length} checkpoints`;
+
+  populateTaskSelect(data.tasks);
+  if (!state.selected[1] || !state.checkpoints.some(c => c.id === state.selected[1])) {
+    state.selected = pickDefaultSelections(state.checkpoints);
+  }
+  document.getElementById("sysPromptInput").value = state.systemPresets.coding;
+  renderArena();
+}
+
+async function loadTaskById(taskId) {
+  const res = await fetch("/api/task", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ task_id: taskId }),
+  });
+  const data = await safeJson(res);
+  if (!res.ok) return;
+  state.activeTask = data;
+  state.sysMode = "coding";
+  document.getElementById("sysPreset").value = "coding";
+  document.getElementById("sysPromptWrap").classList.remove("open");
+  document.getElementById("taskSelect").value = taskId;
+  document.getElementById("promptInput").value = data.prompt;
+  updateTaskBanner();
+  document.getElementById("promptInput").focus();
+}
+
+function setBusy(v) {
+  state.busy = v;
+  document.getElementById("sendBtn").disabled = v;
+  document.getElementById("evalGroupBtn").disabled = v;
+}
+
+async function sendMessage() {
+  if (state.busy) return;
+  const input = document.getElementById("promptInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  setBusy(true);
+  input.value = "";
+
+  const activeIds = [];
+  const payloads = [];
+  for (let i = 0; i < state.cols; i++) {
+    const cid = state.selected[i] || "base";
+    activeIds.push(cid);
+    state.histories[i].push({ role: "user", content: text });
+    const cleanHist = [];
+    for (const m of state.histories[i]) {
+      if (m.groupData || m.isGroupPrompt || m.pending) continue;
+      if (m.isError) {
+        // Drop the failed user turn right before an error so it doesn't corrupt chat alternation.
+        if (cleanHist.length && cleanHist[cleanHist.length - 1].role === "user") {
+          cleanHist.pop();
+        }
+        continue;
+      }
+      cleanHist.push({ role: m.role, content: m.content });
+    }
+    payloads.push(cleanHist);
+    state.histories[i].push({ role: "assistant", content: "", pending: true });
+  }
+  renderArena();
+
+  const temp = parseFloat(document.getElementById("tempSlider").value);
+  const maxToks = parseInt(document.getElementById("maxTokSlider").value, 10);
+  const sysPrompt = getSystemPrompt();
+  const taskId = state.activeTask ? state.activeTask.task_id : null;
+  const sharedSeed = Math.floor(Math.random() * 900000) + 1;
+
+  try {
+    for (let i = 0; i < state.cols; i++) {
+      const resp = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          checkpoints: [activeIds[i]],
+          messages: payloads[i],
+          system_prompt: sysPrompt,
+          temperature: temp,
+          max_new_tokens: maxToks,
+          task_id: taskId,
+          seed: sharedSeed,
+        }),
+      });
+      const payload = await safeJson(resp);
+      if (!resp.ok) {
+        state.histories[i][state.histories[i].length - 1] = {
+          role: "assistant",
+          content: "Error: " + (payload.error || resp.statusText),
+          isError: true,
+        };
+      } else {
+        const r = payload.results[0];
+        state.histories[i][state.histories[i].length - 1] = {
+          role: "assistant",
+          content: r.raw,
+          data: r,
+        };
+      }
+      renderArena();
+    }
+  } catch (err) {
+    for (let i = 0; i < state.cols; i++) {
+      const last = state.histories[i][state.histories[i].length - 1];
+      if (last && last.pending) {
+        state.histories[i][state.histories[i].length - 1] = {
+          role: "assistant",
+          content: "Request failed: " + err.message,
+          isError: true,
+        };
+      }
+    }
+    renderArena();
+  } finally {
+    state.activeTask = null;
+    updateTaskBanner();
+    setBusy(false);
+    input.focus();
+  }
+}
+
+async function runGroupEval() {
+  if (state.busy) return;
+  const taskId = document.getElementById("taskSelect").value;
+  if (!taskId) return;
+
+  setBusy(true);
+  const maxToks = parseInt(document.getElementById("maxTokSlider").value, 10);
+  const temp = Math.max(0.4, parseFloat(document.getElementById("tempSlider").value) || 0.8);
+  const sysPrompt = getSystemPrompt();
+  const sharedSeed = Math.floor(Math.random() * 900000) + 1;
+
+  const activeIds = [];
+  for (let i = 0; i < state.cols; i++) {
+    activeIds.push(state.selected[i] || "base");
+    state.histories[i].push({ role: "user", content: `[Sample G=4 @ T=${temp.toFixed(1)}] ${taskId}`, isGroupPrompt: true });
+    state.histories[i].push({ role: "assistant", content: "", pending: true, pendingText: "Sampling 4 completions & running sandboxed verifier..." });
+  }
+  renderArena();
+
+  try {
+    for (let i = 0; i < state.cols; i++) {
+      const resp = await fetch("/api/eval_group", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          task_id: taskId,
+          checkpoints: [activeIds[i]],
+          num_samples: 4,
+          temperature: temp,
+          max_new_tokens: maxToks,
+          system_prompt: sysPrompt,
+          seed: sharedSeed,
+        }),
+      });
+      const payload = await safeJson(resp);
+      if (!resp.ok) {
+        state.histories[i][state.histories[i].length - 1] = {
+          role: "assistant",
+          content: "Error: " + (payload.error || resp.statusText),
+          isError: true,
+        };
+      } else {
+        state.histories[i][state.histories[i].length - 1] = {
+          role: "assistant",
+          content: "",
+          groupData: payload.results[0],
+        };
+      }
+      renderArena();
+    }
+  } catch (err) {
+    for (let i = 0; i < state.cols; i++) {
+      const last = state.histories[i][state.histories[i].length - 1];
+      if (last && last.pending) {
+        state.histories[i][state.histories[i].length - 1] = {
+          role: "assistant",
+          content: "Request failed: " + err.message,
+          isError: true,
+        };
+      }
+    }
+    renderArena();
+  } finally {
+    setBusy(false);
+  }
+}
+
+document.getElementById("modeSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-cols]");
+  if (!btn) return;
+  state.cols = parseInt(btn.dataset.cols, 10);
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b === btn));
+  renderArena();
+});
+
+document.getElementById("sysPreset").addEventListener("change", (e) => {
+  state.sysMode = e.target.value;
+  document.getElementById("sysPromptWrap").classList.toggle("open", state.sysMode === "custom");
+});
+
+document.getElementById("tempSlider").addEventListener("input", (e) => {
+  document.getElementById("tempVal").textContent = parseFloat(e.target.value).toFixed(1);
+});
+
+document.getElementById("maxTokSlider").addEventListener("input", (e) => {
+  document.getElementById("maxTokVal").textContent = e.target.value;
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  state.histories = [[], [], []];
+  state.activeTask = null;
+  updateTaskBanner();
+  renderArena();
+});
+
+document.getElementById("refreshBtn").addEventListener("click", loadMeta);
+document.getElementById("sendBtn").addEventListener("click", sendMessage);
+document.getElementById("evalGroupBtn").addEventListener("click", runGroupEval);
+
+document.getElementById("promptInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+document.querySelectorAll(".chip[data-task]").forEach(btn => {
+  btn.addEventListener("click", () => loadTaskById(btn.dataset.task));
+});
+
+document.querySelectorAll(".chip[data-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.activeTask = null;
+    updateTaskBanner();
+    if (btn.dataset.sys) {
+      state.sysMode = btn.dataset.sys;
+      document.getElementById("sysPreset").value = btn.dataset.sys;
+      document.getElementById("sysPromptWrap").classList.remove("open");
+    }
+    document.getElementById("promptInput").value = btn.dataset.preset;
+    document.getElementById("promptInput").focus();
+  });
+});
+
+document.getElementById("loadTaskBtn").addEventListener("click", () => {
+  loadTaskById(document.getElementById("taskSelect").value);
+});
+
+document.getElementById("clearTaskBtn").addEventListener("click", () => {
+  state.activeTask = null;
+  updateTaskBanner();
+});
+
+loadMeta();
+</script>
+</body>
+</html>

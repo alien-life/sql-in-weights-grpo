@@ -1,0 +1,115 @@
+{
+  "config": {
+    "model_id": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+    "dtype": "fp16",
+    "use_lora": true,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "gradient_checkpointing": true,
+    "total_steps": 30,
+    "batch_size": 3,
+    "group_size": 8,
+    "mu": 2,
+    "micro_batch_size": 4,
+    "gen_batch_size": 8,
+    "max_new_tokens": 256,
+    "temperature": 0.8,
+    "top_p": 0.95,
+    "lr": 5e-06,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "clip_eps": 0.2,
+    "beta_kl": 0.04,
+    "loss_agg": "seq_mean",
+    "active_band_low": 0.25,
+    "active_band_high": 0.7,
+    "ema_alpha": 0.3,
+    "retire_threshold": 0.95,
+    "retire_patience": 3,
+    "eval_every": 10,
+    "verify_timeout": 2.0,
+    "verify_workers": null,
+    "seed": 42
+  },
+  "initial_held_out_pass_at_1": 0.3333,
+  "final_held_out_pass_at_1": 0.5,
+  "final_held_out_tier_pass_at_1": {
+    "1": 1.0,
+    "2": 0.5,
+    "3": 0.0
+  },
+  "final_tier_pass_rate": {
+    "1": 1.0,
+    "2": 0.9379,
+    "3": 0.3185
+  },
+  "curriculum": {
+    "filter_positives": {
+      "tier": 1,
+      "pass_rate": 1.0,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "double_elements": {
+      "tier": 1,
+      "pass_rate": 1.0,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "reverse_list": {
+      "tier": 1,
+      "pass_rate": 1.0,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "deduplicate_order": {
+      "tier": 2,
+      "pass_rate": 0.8761,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 15
+    },
+    "sort_ascending": {
+      "tier": 2,
+      "pass_rate": 1.0,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "running_sums": {
+      "tier": 2,
+      "pass_rate": 0.9377,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 13
+    },
+    "two_sum_indices": {
+      "tier": 3,
+      "pass_rate": 0.8882,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 52
+    },
+    "merge_intervals": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "longest_increasing_subarray": {
+      "tier": 3,
+      "pass_rate": 0.0675,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 14
+    }
+  },
+  "checkpoint": "runs/grpo_code/baseline_r1/final_policy",
+  "metrics_path": "runs/grpo_code/baseline_r1/metrics.jsonl",
+  "steps_completed": 30
+}

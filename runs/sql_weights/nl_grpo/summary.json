@@ -1,0 +1,222 @@
+{
+  "stage": "nl_grpo",
+  "config": {
+    "model_id": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+    "dtype": "fp16",
+    "mode": "nl",
+    "init_adapter": "runs/sql_weights/nl_sft/final_policy",
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.0,
+    "gradient_checkpointing": true,
+    "total_steps": 25,
+    "batch_size": 4,
+    "group_size": 8,
+    "mu": 2,
+    "micro_batch_size": 2,
+    "gen_batch_size": 8,
+    "max_new_tokens": 320,
+    "temperature": 0.95,
+    "top_p": 0.95,
+    "lr": 1e-05,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "clip_eps": 0.2,
+    "beta_kl": 0.04,
+    "loss_agg": "seq_mean",
+    "active_band_low": 0.2,
+    "active_band_high": 0.75,
+    "ema_alpha": 0.3,
+    "retire_threshold": 0.95,
+    "retire_patience": 3,
+    "eval_every": 8,
+    "seed": 42
+  },
+  "initial_atomic_recall": 1.0,
+  "final_atomic_recall": 1.0,
+  "initial_held_out_pass_at_1": 0.1111,
+  "final_held_out_pass_at_1": 0.2222,
+  "final_held_out_tier_pass_at_1": {
+    "1": 0.3333,
+    "2": 0.3333,
+    "3": 0.0
+  },
+  "final_tier_pass_rate": {
+    "1": 0.2489,
+    "2": 0.3712,
+    "3": 0.0038
+  },
+  "curriculum": {
+    "nl_t1_austin_names": {
+      "tier": 1,
+      "pass_rate": 0.9916,
+      "status": "retired",
+      "near_perfect_streak": 5,
+      "updates": 16
+    },
+    "nl_t1_gold_members": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t1_seattle_gold": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t1_electronics_catalog": {
+      "tier": 1,
+      "pass_rate": 1.0,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t1_premium_products": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t1_low_inventory": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t1_top3_priciest": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t1_cancelled_orders": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t2_count_gold": {
+      "tier": 2,
+      "pass_rate": 0.9788,
+      "status": "retired",
+      "near_perfect_streak": 3,
+      "updates": 13
+    },
+    "nl_t2_customers_per_city": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t2_products_per_category": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t2_books_stock": {
+      "tier": 2,
+      "pass_rate": 1.0,
+      "status": "retired",
+      "near_perfect_streak": 33,
+      "updates": 53
+    },
+    "nl_t2_max_home_price": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t2_orders_by_status": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t2_repeat_buyers": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t2_order_101_units": {
+      "tier": 2,
+      "pass_rate": 0.991,
+      "status": "retired",
+      "near_perfect_streak": 5,
+      "updates": 18
+    },
+    "nl_t3_who_cancelled": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t3_who_pending": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t3_order_101_items": {
+      "tier": 3,
+      "pass_rate": 0.03,
+      "status": "active",
+      "near_perfect_streak": 0,
+      "updates": 5
+    },
+    "nl_t3_order_104_revenue": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t3_order_108_revenue": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t3_gold_paid": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t3_inactive_customers": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "nl_t3_unsold_products": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    }
+  },
+  "checkpoint": "runs/sql_weights/nl_grpo/final_policy",
+  "metrics_path": "runs/sql_weights/nl_grpo/metrics.jsonl",
+  "steps_completed": 25
+}

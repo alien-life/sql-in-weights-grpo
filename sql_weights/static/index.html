@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaMart SQL-in-Weights Arena (Natural Language + SQL)</title>
+<style>
+  :root {
+    --bg: #0b101b; --panel: #121929; --panel2: #182236; --border: #26334d;
+    --text: #e6edf7; --muted: #8ea0bd; --accent: #38bdf8; --accent-dim: rgba(56,189,248,0.14);
+    --green: #34d399; --green-bg: rgba(52,211,153,0.14);
+    --red: #f87171; --red-bg: rgba(248,113,113,0.14);
+    --amber: #fbbf24; --amber-bg: rgba(251,191,36,0.12);
+    --code-bg: #070b14;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 1rem; margin: 0; font-weight: 700; }
+  .pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+  .pill.muted { background: var(--panel2); color: var(--muted); }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 5px 10px; font-size: 0.77rem; font-weight: 600; border-radius: 6px; cursor: pointer; }
+  .seg button.active { background: var(--panel2); color: var(--text); }
+  select, button.btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 9px; font-size: 0.77rem; cursor: pointer;
+  }
+  button.btn:hover:not(:disabled) { border-color: var(--accent); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn.primary { background: var(--accent); color: #071320; border-color: var(--accent); font-weight: 700; }
+
+  .subbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 18px; background: #0e1422; border-bottom: 1px solid var(--border); font-size: 0.77rem;
+  }
+  .subbar .label { color: var(--muted); font-weight: 600; }
+  .chip { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.73rem; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  #dbDrawer {
+    display: none; max-height: 280px; overflow-y: auto; padding: 12px 18px;
+    background: #0d1321; border-bottom: 1px solid var(--border);
+  }
+  #dbDrawer.open { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .db-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; overflow-x: auto; }
+  .db-card h3 { margin: 0 0 6px; font-size: 0.8rem; color: var(--accent); }
+
+  table.sql-tbl { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.sql-tbl th, table.sql-tbl td { padding: 3px 6px; border: 1px solid var(--border); text-align: left; }
+  table.sql-tbl th { background: var(--panel2); color: var(--muted); font-weight: 600; }
+
+  #oracleBar {
+    display: none; padding: 8px 18px; background: #0c1724; border-bottom: 1px solid var(--border);
+    max-height: 150px; overflow-y: auto;
+  }
+  #oracleBar.open { display: block; }
+  .oracle-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.75rem; color: var(--green); font-weight: 700; margin-bottom: 6px; flex-wrap: wrap; }
+
+  #arena { flex: 1; display: grid; gap: 12px; padding: 12px 18px; overflow: hidden; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #arena.cols-1 { grid-template-columns: minmax(0, 900px); justify-content: center; }
+  #arena.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #arena.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .pane { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; min-height: 0; }
+  .pane-head { padding: 10px 12px; background: var(--panel2); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+  .pane-head select { width: 100%; font-weight: 600; font-size: 0.82rem; background: var(--bg); }
+  .pane-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .card { padding: 10px 12px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--border); font-size: 0.82rem; }
+  .card.pending { color: var(--muted); font-style: italic; }
+  .card.err { background: var(--red-bg); color: var(--red); border-color: rgba(248,113,113,0.35); }
+  .prompt-q { font-size: 0.8rem; color: #dbeafe; background: #1d2b45; padding: 6px 9px; border-radius: 6px; margin-bottom: 8px; white-space: pre-wrap; }
+  .prompt-q.sql { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; background: var(--code-bg); }
+  .nl-answer { font-size: 0.86rem; color: var(--text); margin: 4px 0 8px; line-height: 1.45; }
+  .plan-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; color: #7dd3fc; background: var(--code-bg); border: 1px solid rgba(56,189,248,0.25); padding: 4px 7px; border-radius: 6px; margin-bottom: 8px; white-space: pre-wrap; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .badge.pass { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+  .badge.fail { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,113,113,0.35); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); }
+
+  details.box { margin-top: 6px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.74rem; }
+  details.box summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+  details.box pre { margin: 5px 0 0; white-space: pre-wrap; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .stats { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.71rem; color: var(--muted); display: flex; justify-content: space-between; }
+
+  footer { padding: 10px 18px 14px; background: var(--panel); border-top: 1px solid var(--border); }
+  #attachedOracle { max-width: 1400px; margin: 0 auto 6px; font-size: 0.74rem; color: var(--amber); display: none; align-items: center; gap: 8px; }
+  #attachedOracle.active { display: flex; }
+  .composer { display: flex; gap: 10px; align-items: flex-end; max-width: 1400px; margin: 0 auto; }
+  #queryInput {
+    flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; font-family: inherit;
+    resize: none; min-height: 44px; max-height: 130px;
+  }
+  #queryInput.sql-font { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; }
+  #queryInput:focus { outline: none; border-color: var(--accent); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>NovaMart SQL-in-Weights Arena</h1>
+      <span class="pill" id="devicePill">loading...</span>
+      <span class="pill muted" id="ckptCountPill"></span>
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="inputModeSeg">
+        <button data-mode="nl" class="active">Natural Language</button>
+        <button data-mode="sql">Raw SQL</button>
+      </div>
+      <div class="seg" id="colsSeg">
+        <button data-cols="1">1-Up</button>
+        <button data-cols="2">2-Up</button>
+        <button data-cols="3" class="active">3-Up</button>
+      </div>
+      <button class="btn" id="dbToggleBtn">DB Explorer</button>
+      <button class="btn" id="clearBtn">Clear</button>
+      <button class="btn" id="refreshBtn">Refresh</button>
+    </div>
+  </header>
+
+  <div class="subbar" id="nlSubbar">
+    <span class="label">Ask NovaMart:</span>
+    <button class="chip" data-nl-id="nl_ho_t1_boston_customers">Held-Out: Boston customers</button>
+    <button class="chip" data-nl-id="nl_ho_t2_count_bronze">Held-Out: Count bronze</button>
+    <button class="chip" data-nl-id="nl_ho_t3_order_112_revenue">Held-Out: Order 112 revenue</button>
+    <button class="chip" data-nl-free="What city does Maya Lin live in?">Freeform: Maya Lin city</button>
+    <select id="nlPresetSelect" style="max-width:270px;"></select>
+    <button class="btn" id="loadNlPresetBtn">Load</button>
+  </div>
+
+  <div class="subbar" id="sqlSubbar" style="display:none;">
+    <span class="label">Try SQL:</span>
+    <button class="chip" data-sql="SELECT * FROM customers WHERE customer_id = 3;">Atomic PK</button>
+    <button class="chip" data-sql="SELECT name, tier FROM customers WHERE city = 'Boston' ORDER BY customer_id;">Held-Out T1</button>
+    <button class="chip" data-sql="SELECT SUM(stock) FROM products WHERE category = 'books';">T2 SUM</button>
+    <button class="chip" data-sql="SELECT SUM(oi.qty * p.price) FROM order_items oi JOIN products p ON oi.product_id = p.product_id WHERE oi.order_id = 112;">Held-Out T3 JOIN</button>
+    <select id="sqlPresetSelect" style="max-width:260px;"></select>
+    <button class="btn" id="loadSqlPresetBtn">Load</button>
+  </div>
+
+  <section id="dbDrawer"></section>
+  <section id="oracleBar"></section>
+  <main id="arena" class="cols-3"></main>
+
+  <footer>
+    <div id="attachedOracle">
+      <span id="attachedOracleText"></span>
+      <button class="btn" style="padding:1px 7px; font-size:0.7rem;" id="detachOracleBtn">detach oracle</button>
+    </div>
+    <div class="composer">
+      <textarea id="queryInput" rows="2" placeholder="Ask any business question in plain English (e.g. 'How many gold customers live in Austin?' or 'What was the revenue for order 112?')... Enter to run"></textarea>
+      <button class="btn primary" id="runBtn" style="height:44px; padding:0 18px;">Ask</button>
+    </div>
+  </footer>
+
+<script>
+const state = {
+  inputMode: "nl",
+  cols: 3,
+  checkpoints: [],
+  presets: [],
+  nlPresets: [],
+  attachedNlTask: null,
+  selected: ["base", "base", "base"],
+  histories: [[], [], []],
+  busy: false,
+};
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+async function safeJson(resp) {
+  const txt = await resp.text();
+  try { return JSON.parse(txt); } catch { return { error: txt.slice(0, 300) || `HTTP ${resp.status}` }; }
+}
+
+function renderTable(cols, rows) {
+  if (!rows) return `<div style="color:var(--muted); font-size:0.76rem;">(no valid JSON table parsed)</div>`;
+  if (!rows.length) return `<div style="color:var(--muted); font-size:0.76rem;">[] (0 rows)</div>`;
+  const th = (cols && cols.length ? cols : rows[0].map((_, i) => `c${i}`)).map(c => `<th>${esc(c)}</th>`).join("");
+  const tb = rows.map(r => `<tr>${r.map(v => `<td>${esc(v === null ? "NULL" : v)}</td>`).join("")}</tr>`).join("");
+  return `<table class="sql-tbl"><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>`;
+}
+
+function buildOptions(selId) {
+  const groups = {};
+  for (const c of state.checkpoints) {
+    (groups[c.group] = groups[c.group] || []).push(c);
+  }
+  return Object.entries(groups).map(([g, list]) =>
+    `<optgroup label="${esc(g)}">${list.map(c =>
+      `<option value="${esc(c.id)}" ${c.id === selId ? "selected" : ""}>${esc(c.label)}</option>`
+    ).join("")}</optgroup>`
+  ).join("");
+}
+
+function ckptSummary(id) {
+  const c = state.checkpoints.find(x => x.id === id);
+  return c ? c.summary : "";
+}
+
+function renderCard(item) {
+  if (item.pending) return `<div class="card pending">Translating, querying weights & verifying against SQLite...</div>`;
+  if (item.errorMsg) return `<div class="card err">${esc(item.errorMsg)}</div>`;
+  const d = item.data;
+
+  let badges = "";
+  if (d.verification_mode === "oracle" || item.mode === "sql") {
+    badges += d.exact
+      ? `<span class="badge pass">EXACT PASS (1.0)</span>`
+      : `<span class="badge fail">FAIL (0.0) · ${esc(d.error || "mismatch")}</span>`;
+    if (d.row_f1 !== null && d.row_f1 !== undefined) {
+      badges += `<span class="badge warn">Row F1: ${(d.row_f1 * 100).toFixed(0)}%</span>`;
+    }
+  } else if (d.verification_mode === "self_plan") {
+    badges += d.exact
+      ? `<span class="badge pass">SELF-PLAN VERIFIED (1.0)</span>`
+      : `<span class="badge fail">SELF-PLAN MISMATCH · ${esc(d.error || "diff")}</span>`;
+  } else {
+    badges += `<span class="badge warn">Freeform (no oracle)</span>`;
+  }
+
+  const ansHtml = d.answer_text ? `<div class="nl-answer">${esc(d.answer_text)}</div>` : "";
+  const planHtml = d.sql_plan ? `<div class="plan-box">SQL plan: ${esc(d.sql_plan)}</div>` : "";
+  const thinkHtml = d.think
+    ? `<details class="box"><summary>Scratchpad (&lt;think&gt;)</summary><pre>${esc(d.think)}</pre></details>`
+    : "";
+
+  return `
+    <div class="card">
+      <div class="prompt-q ${item.mode === "sql" ? "sql" : ""}">${esc(item.promptText)}</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">${badges}</div>
+      ${ansHtml}
+      ${planHtml}
+      ${renderTable(d.columns, d.pred_rows)}
+      ${thinkHtml}
+      <details class="box"><summary>Raw output</summary><pre>${esc(d.raw)}</pre></details>
+      <div class="stats">
+        <span>${d.tokens} tok · ${d.elapsed_sec}s</span>
+        <span>${d.order_sensitive ? "order-sensitive" : "multiset"}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderArena() {
+  const arena = document.getElementById("arena");
+  arena.className = `cols-${state.cols}`;
+  arena.innerHTML = "";
+  for (let i = 0; i < state.cols; i++) {
+    const cid = state.selected[i] || "base";
+    const pane = document.createElement("section");
+    pane.className = "pane";
+    pane.innerHTML = `
+      <div class="pane-head">
+        <select data-pane="${i}">${buildOptions(cid)}</select>
+        <div class="pane-meta" id="meta_${i}">${esc(ckptSummary(cid))}</div>
+      </div>
+      <div class="messages" id="msgs_${i}"></div>
+    `;
+    const sel = pane.querySelector("select");
+    sel.addEventListener("change", () => {
+      state.selected[i] = sel.value;
+      document.getElementById(`meta_${i}`).textContent = ckptSummary(sel.value);
+    });
+    const box = pane.querySelector(".messages");
+    for (const item of state.histories[i]) {
+      box.insertAdjacentHTML("beforeend", renderCard(item));
+    }
+    box.scrollTop = box.scrollHeight;
+    arena.appendChild(pane);
+  }
+}
+
+function pickDefaults(ckpts) {
+  const nlGrpo = [...ckpts].reverse().find(c => c.group.includes("NL-GRPO"))?.id;
+  const nlSft = [...ckpts].reverse().find(c => c.group.includes("NL SFT"))?.id;
+  const sqlGrpo = [...ckpts].reverse().find(c => c.group.includes("SQL-GRPO"))?.id;
+  const sft = ckpts.find(c => c.group.includes("SFT"))?.id;
+  if (nlGrpo && nlSft) return ["base", nlSft, nlGrpo];
+  if (nlSft) return ["base", sqlGrpo || sft || "base", nlSft];
+  return ["base", sft || "base", sqlGrpo || sft || "base"];
+}
+
+function updateOracleAttachment() {
+  const el = document.getElementById("attachedOracle");
+  if (state.inputMode === "nl" && state.attachedNlTask) {
+    el.classList.add("active");
+    const t = state.attachedNlTask;
+    document.getElementById("attachedOracleText").textContent =
+      `Strict SQLite oracle attached [${t.split.toUpperCase()} T${t.tier} · ${t.task_id}] -> ${t.oracle_sql}`;
+  } else {
+    el.classList.remove("active");
+  }
+}
+
+function setInputMode(mode) {
+  state.inputMode = mode;
+  document.querySelectorAll("#inputModeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  document.getElementById("nlSubbar").style.display = mode === "nl" ? "flex" : "none";
+  document.getElementById("sqlSubbar").style.display = mode === "sql" ? "flex" : "none";
+  const inp = document.getElementById("queryInput");
+  inp.classList.toggle("sql-font", mode === "sql");
+  inp.placeholder = mode === "nl"
+    ? "Ask any business question in plain English (e.g. 'How many gold customers live in Austin?')... Enter to ask"
+    : "Write ANY read-only SQL query on NovaMartDB (e.g. SELECT * FROM customers WHERE city = 'Austin';)... Enter to run";
+  document.getElementById("runBtn").textContent = mode === "nl" ? "Ask" : "Run SQL";
+  updateOracleAttachment();
+}
+
+async function loadMeta() {
+  const res = await fetch("/api/meta");
+  const data = await safeJson(res);
+  if (!res.ok) return;
+  state.checkpoints = data.checkpoints;
+  state.presets = data.presets || [];
+  state.nlPresets = data.nl_presets || [];
+  document.getElementById("devicePill").textContent = `${data.model_id.split("/").pop()} · ${data.device}`;
+  document.getElementById("ckptCountPill").textContent = `${data.checkpoints.length} checkpoints`;
+
+  document.getElementById("sqlPresetSelect").innerHTML = state.presets.map((p, idx) =>
+    `<option value="${idx}">[${p.split.toUpperCase()} T${p.tier}] ${esc(p.task_id)}</option>`
+  ).join("");
+  document.getElementById("nlPresetSelect").innerHTML = state.nlPresets.map((p, idx) =>
+    `<option value="${idx}">[${p.split.toUpperCase()} T${p.tier}] ${esc(p.task_id)}</option>`
+  ).join("");
+
+  const drawer = document.getElementById("dbDrawer");
+  drawer.innerHTML = Object.entries(data.database).map(([tbl, info]) =>
+    `<div class="db-card"><h3>${esc(tbl)} (${info.rows.length} rows)</h3>${renderTable(info.columns, info.rows)}</div>`
+  ).join("");
+
+  state.selected = pickDefaults(state.checkpoints);
+  renderArena();
+}
+
+async function runPrompt() {
+  if (state.busy) return;
+  const text = document.getElementById("queryInput").value.trim();
+  if (!text) return;
+  state.busy = true;
+  document.getElementById("runBtn").disabled = true;
+
+  const mode = state.inputMode;
+  const attached = mode === "nl" ? state.attachedNlTask : null;
+  for (let i = 0; i < state.cols; i++) {
+    state.histories[i].push({ mode, promptText: text, pending: true });
+  }
+  renderArena();
+
+  try {
+    for (let i = 0; i < state.cols; i++) {
+      const cid = state.selected[i] || "base";
+      const endpoint = mode === "nl" ? "/api/ask" : "/api/query";
+      const reqBody = mode === "nl"
+        ? {
+            question: text,
+            task_id: attached ? attached.task_id : null,
+            oracle_sql: attached ? attached.oracle_sql : null,
+            checkpoints: [cid],
+            max_new_tokens: 384,
+            temperature: 0.0,
+          }
+        : { sql: text, checkpoints: [cid], max_new_tokens: 384, temperature: 0.0 };
+
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(reqBody),
+      });
+      const payload = await safeJson(resp);
+      if (!resp.ok) {
+        state.histories[i][state.histories[i].length - 1] = { mode, promptText: text, errorMsg: payload.error || resp.statusText };
+      } else {
+        const ob = document.getElementById("oracleBar");
+        if (payload.gold_rows) {
+          ob.classList.add("open");
+          ob.innerHTML = `
+            <div class="oracle-head">
+              <span>SQLite Oracle Ground Truth (${payload.gold_rows.length} rows)</span>
+              <span style="color:var(--muted); font-family:monospace;">${esc(payload.oracle_sql || payload.sql)}</span>
+            </div>
+            ${renderTable(payload.columns, payload.gold_rows)}
+          `;
+        } else if (i === 0) {
+          ob.classList.remove("open");
+        }
+        state.histories[i][state.histories[i].length - 1] = { mode, promptText: text, data: payload.results[0] };
+      }
+      renderArena();
+    }
+  } finally {
+    state.attachedNlTask = null;
+    updateOracleAttachment();
+    state.busy = false;
+    document.getElementById("runBtn").disabled = false;
+  }
+}
+
+document.getElementById("inputModeSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-mode]");
+  if (btn) setInputMode(btn.dataset.mode);
+});
+document.getElementById("colsSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-cols]");
+  if (!btn) return;
+  state.cols = parseInt(btn.dataset.cols, 10);
+  document.querySelectorAll("#colsSeg button").forEach(b => b.classList.toggle("active", b === btn));
+  renderArena();
+});
+document.getElementById("dbToggleBtn").addEventListener("click", () => {
+  document.getElementById("dbDrawer").classList.toggle("open");
+});
+document.getElementById("clearBtn").addEventListener("click", () => {
+  state.histories = [[], [], []];
+  state.attachedNlTask = null;
+  updateOracleAttachment();
+  document.getElementById("oracleBar").classList.remove("open");
+  renderArena();
+});
+document.getElementById("refreshBtn").addEventListener("click", loadMeta);
+document.getElementById("runBtn").addEventListener("click", runPrompt);
+document.getElementById("detachOracleBtn").addEventListener("click", () => {
+  state.attachedNlTask = null;
+  updateOracleAttachment();
+});
+document.getElementById("queryInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); runPrompt(); }
+});
+document.getElementById("queryInput").addEventListener("input", () => {
+  if (state.attachedNlTask && document.getElementById("queryInput").value.trim() !== state.attachedNlTask.question) {
+    state.attachedNlTask = null;
+    updateOracleAttachment();
+  }
+});
+
+document.querySelectorAll(".chip[data-nl-id]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = state.nlPresets.find(x => x.task_id === btn.dataset.nlId);
+    if (!t) return;
+    state.attachedNlTask = t;
+    document.getElementById("queryInput").value = t.question;
+    updateOracleAttachment();
+    runPrompt();
+  });
+});
+document.querySelectorAll(".chip[data-nl-free]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.attachedNlTask = null;
+    updateOracleAttachment();
+    document.getElementById("queryInput").value = btn.dataset.nlFree;
+    runPrompt();
+  });
+});
+document.getElementById("loadNlPresetBtn").addEventListener("click", () => {
+  const idx = parseInt(document.getElementById("nlPresetSelect").value, 10);
+  const t = state.nlPresets[idx];
+  if (!t) return;
+  state.attachedNlTask = t;
+  document.getElementById("queryInput").value = t.question;
+  updateOracleAttachment();
+  document.getElementById("queryInput").focus();
+});
+
+document.querySelectorAll(".chip[data-sql]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("queryInput").value = btn.dataset.sql;
+    runPrompt();
+  });
+});
+document.getElementById("loadSqlPresetBtn").addEventListener("click", () => {
+  const idx = parseInt(document.getElementById("sqlPresetSelect").value, 10);
+  if (state.presets[idx]) {
+    document.getElementById("queryInput").value = state.presets[idx].sql;
+    document.getElementById("queryInput").focus();
+  }
+});
+
+setInputMode("nl");
+loadMeta();
+</script>
+</body>
+</html>
